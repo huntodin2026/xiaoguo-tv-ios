@@ -1,10 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-import '../../app_build.dart';
 import '../../app_device.dart';
 import '../../core_bridge.dart';
 import '../../download_preferences.dart';
@@ -14,8 +11,6 @@ import '../../resource_settings.dart';
 import '../../resource_settings_editor.dart';
 import '../../window_on_top.dart';
 import '../app_scope.dart';
-import '../update_prompt.dart';
-import '../users/users_view.dart';
 import '../widgets/form_text_field.dart';
 import '../widgets/group_card.dart';
 import 'appearance_settings.dart';
@@ -34,8 +29,6 @@ enum SettingsGroup {
   download('下载', Icons.download_rounded),
   storage('存储', Icons.folder_outlined),
   proxy('代理', Icons.language_rounded),
-  users('用户', Icons.manage_accounts_outlined),
-  about('关于', Icons.info_outline_rounded),
   diagnostics('诊断', Icons.receipt_long_outlined);
 
   const SettingsGroup(this.label, this.icon);
@@ -54,17 +47,6 @@ const _decoders = {
   TelevisionDecoder.hardware: '硬解（兼容）',
   TelevisionDecoder.software: '软解（兼容）',
 };
-const _links = [
-  [
-    ('GitHub · 重建版', String.fromEnvironment('PROJECT_URL')),
-    ('GitHub · 原作者', 'https://github.com/fish2018'),
-  ],
-  [
-    ('Telegram · 交流群组', String.fromEnvironment('TELEGRAM_GROUP_URL')),
-    ('Telegram · 更新频道', String.fromEnvironment('TELEGRAM_CHANNEL_URL')),
-  ],
-];
-
 class SettingsSection extends StatelessWidget {
   const SettingsSection({
     super.key,
@@ -95,8 +77,6 @@ class SettingsSection extends StatelessWidget {
               SettingsGroup.download => _download(context),
               SettingsGroup.storage => _storage(),
               SettingsGroup.proxy => _proxy(context),
-              SettingsGroup.users => [UsersView(store: store, open: open)],
-              SettingsGroup.about => _about(context),
               SettingsGroup.diagnostics => _diagnostics(),
               _ => const [],
             },
@@ -532,65 +512,6 @@ class SettingsSection extends StatelessWidget {
     );
   }
 
-  List<Widget> _about(BuildContext context) {
-    final version = AppScope.of(context).version;
-    return [
-      SettingsCard(
-        children: [
-          SettingsTile(
-            title: appName,
-            value: version.isEmpty ? '版本未知' : '版本 $version',
-          ),
-          const _UpdateCheckTile(),
-          SwitchTile(
-            title: '启动时检查更新',
-            subtitle: '有新版本时每次启动都会提示，可在提示里忽略此版本',
-            value: store.checkUpdates,
-            onChanged: (value) =>
-                saveSetting(context, () => store.setCheckUpdates(value)),
-          ),
-          SwitchTile(
-            title: '匿名使用统计',
-            subtitle: '启动时发送随机编号、版本号、平台和所属版本，用于统计使用人数',
-            value: store.shareUsage,
-            onChanged: (value) =>
-                saveSetting(context, () => store.setShareUsage(value)),
-          ),
-        ],
-      ),
-      for (final links in _links)
-        if (links.any((link) => link.$2.isNotEmpty))
-          SettingsCard(
-            children: [
-              for (final (title, url) in links)
-                if (url.isNotEmpty)
-                  SettingsTile(
-                    title: title,
-                    subtitle: url.replaceFirst('https://', ''),
-                    onTap: () => _openLink(context, url),
-                  ),
-            ],
-          ),
-    ];
-  }
-
-  Future<void> _openLink(BuildContext context, String url) async {
-    final opened = await launchUrl(
-      Uri.parse(url),
-      mode: LaunchMode.externalApplication,
-    ).catchError((_) => false);
-    if (opened) return;
-    await Clipboard.setData(ClipboardData(text: url));
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          duration: Duration(milliseconds: 1400),
-          content: Text('无法打开浏览器，链接已复制'),
-        ),
-      );
-    }
-  }
-
   List<Widget> _diagnostics() => [
     SettingsCard(
       children: [
@@ -603,34 +524,6 @@ class SettingsSection extends StatelessWidget {
     ),
     _BackupCard(store: store),
   ];
-}
-
-class _UpdateCheckTile extends StatefulWidget {
-  const _UpdateCheckTile();
-
-  @override
-  State<_UpdateCheckTile> createState() => _UpdateCheckTileState();
-}
-
-class _UpdateCheckTileState extends State<_UpdateCheckTile> {
-  var _busy = false;
-
-  Future<void> _check() async {
-    setState(() => _busy = true);
-    try {
-      await checkUpdateManually(context);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => SettingsTile(
-    title: '检查更新',
-    value: _busy ? '检查中' : null,
-    enabled: !_busy,
-    onTap: _check,
-  );
 }
 
 class _BackupCard extends StatefulWidget {

@@ -9,7 +9,6 @@ import '../app_scope.dart';
 import '../shell/app_shell.dart';
 import '../theme/motion.dart';
 import '../modules/modules_page.dart';
-import '../users/users_view.dart';
 import '../widgets/bar_button.dart';
 import '../widgets/focus_ring.dart';
 import '../widgets/frosted_header.dart';
@@ -17,7 +16,6 @@ import '../widgets/group_card.dart';
 import 'appearance_settings.dart';
 import 'settings_rows.dart';
 import 'settings_sections.dart';
-import 'sources_view.dart';
 
 typedef _Subpage = ({String title, WidgetBuilder body});
 
@@ -32,24 +30,6 @@ const _tileColors = <Color>[
   Color(0xFF63636B),
   Color(0xFF32ADE6),
 ];
-
-void openUsers(BuildContext context, LocalStore store) => openPage<void>(
-  context,
-  (context) => settingsSplit(context)
-      ? SettingsPage(store: store, initialGroup: SettingsGroup.users)
-      : Scaffold(
-          appBar: AppBar(title: Text(SettingsGroup.users.label)),
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 64),
-            children: [
-              UsersView(
-                store: store,
-                open: (title, body) => _openFullPage(context, title, body),
-              ),
-            ],
-          ),
-        ),
-);
 
 Future<void> openProxySettings(BuildContext context, LocalStore store) =>
     openPage<void>(context, (_) => _ProxySettingsPage(store: store));
@@ -156,7 +136,6 @@ class _SettingsPageState extends State<SettingsPage> {
     traversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
   );
   final _groupFocus = [for (final _ in SettingsGroup.values) FocusNode()];
-  final _accountFocus = FocusNode(debugLabel: 'settings-source-accounts');
   late var _group = widget.initialGroup;
   _Subpage? _subpage;
   FocusNode? _opener;
@@ -179,13 +158,11 @@ class _SettingsPageState extends State<SettingsPage> {
     for (final node in _groupFocus) {
       node.dispose();
     }
-    _accountFocus.dispose();
     super.dispose();
   }
 
   String _summary(SettingsGroup group) {
     final store = widget.store;
-    final scope = AppScope.of(context);
     return switch (group) {
       SettingsGroup.appearance => themeModes[store.themeMode] ?? '跟随系统',
       SettingsGroup.playback => '倍速、清晰度、解码与手势',
@@ -193,9 +170,6 @@ class _SettingsPageState extends State<SettingsPage> {
         Platform.isAndroid ? '默认画质、同时下载数量、自动导出' : '默认画质、VIP 集、同时下载数量',
       SettingsGroup.storage => '下载目录、清理缓存、删除全部数据',
       SettingsGroup.proxy => '连接方式、代理地址',
-      SettingsGroup.users => '当前：${store.profile.name}',
-      SettingsGroup.about =>
-        scope.version.isEmpty ? '版本未知' : '版本 ${scope.version}',
       SettingsGroup.modules => '排序、测速、开关与恢复已删除的站源',
       SettingsGroup.diagnostics => '播放调试日记、备份与恢复',
     };
@@ -353,7 +327,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 group,
           ];
           // 每 3 个分组一段，段名按内容归组（新增分组时只需补段名）。
-          const sections = ['界面与播放', '设备与数据', '账号与关于'];
+          const sections = ['界面与播放', '设备与数据'];
           return ListView(
             // 底部留出悬浮胶囊导航的空间，避免最后一项被遮住。
             // 顶部不再额外加留白：SafeArea 已经把状态栏与磨砂顶栏让出来了。
@@ -403,13 +377,6 @@ class _SettingsPageState extends State<SettingsPage> {
                       context,
                       (_) => ModulesPage(store: widget.store),
                     ),
-                  ),
-                  SettingsTile(
-                    icon: Icons.manage_accounts_outlined,
-                    iconColor: _tileColors[3],
-                    title: '站源账号',
-                    subtitle: '登录需要账号的站源（通用登录）',
-                    onTap: _openSourceAccounts,
                   ),
                   SettingsTile(
                     icon: SettingsGroup.diagnostics.icon,
@@ -481,33 +448,6 @@ class _SettingsPageState extends State<SettingsPage> {
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [_section(group)],
         ),
-      ),
-    ),
-  );
-
-  /// 站源账号：通用登录入口。模块声明 account 能力后才会在里面列出登录按钮；
-  /// 没有此类站源时给出空态说明，避免用户以为改动没生效。
-  void _openSourceAccounts() => openPage<void>(
-    context,
-    (pageContext) => Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        surfaceTintColor: Colors.transparent,
-        flexibleSpace: const FrostedHeader(fill: true),
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 12),
-          child: BarButton(
-            icon: Icons.arrow_back_rounded,
-            tooltip: '返回',
-            onPressed: () => Navigator.pop(pageContext),
-          ),
-        ),
-        title: const GlassTitle(title: '站源账号'),
-      ),
-      body: SafeArea(
-        top: true,
-        bottom: false,
-        child: SourceAccountsView(store: widget.store),
       ),
     ),
   );
@@ -624,18 +564,6 @@ class _SettingsPageState extends State<SettingsPage> {
           onFocus: television ? () => _select(group) : null,
         ),
       ),
-    Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: _GroupItem(
-        key: const ValueKey('settings-source-accounts'),
-        label: '站源账号',
-        selected: false,
-        focusNode: _accountFocus,
-        autofocus: false,
-        onTap: _openSourceAccounts,
-        onFocus: null,
-      ),
-    ),
   ];
 
   Widget _detail(bool television) {
