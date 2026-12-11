@@ -14,7 +14,6 @@ import '../explore/explore_page.dart';
 import '../explore/source_actions.dart';
 import '../downloads/downloads_page.dart';
 import '../follow/follow_page.dart';
-import '../history/history_page.dart';
 import '../settings/settings_page.dart';
 import '../update_prompt.dart';
 import '../modules/module_install.dart';
@@ -27,7 +26,6 @@ import '../../haptics.dart';
 
 enum AppTab {
   explore('发现', Icons.explore_outlined, Icons.explore),
-  history('历史', Icons.history_rounded, Icons.history_rounded),
   live('直播', Icons.live_tv_outlined, Icons.live_tv_rounded),
   settings('设置', Icons.tune_rounded, Icons.tune_rounded);
 
@@ -283,7 +281,6 @@ class _AppShellState extends State<AppShell>
 
   Widget _root(AppTab tab) => switch (tab) {
     AppTab.explore => ExplorePage(key: _explore, store: widget.store),
-    AppTab.history => HistoryPage(store: widget.store, root: true),
     AppTab.live => LivePage(
       repository: sharedLiveRepository(),
       store: liveStoreFor(widget.store),
@@ -391,7 +388,6 @@ class _AppShellState extends State<AppShell>
                         final entry = switch (_tab) {
                           AppTab.settings => _settingsEntry,
                           AppTab.explore ||
-                          AppTab.history ||
                           AppTab.live => null,
                         };
                         if (event is KeyUpEvent ||
@@ -1019,7 +1015,7 @@ class _GlassBottomBarState extends State<_GlassBottomBar>
 
 /// 爱短剧 YMTabGlyph 手绘蜡笔字形（1:1 搬运）：归一化 0..1 坐标后按 size 缩放。
 /// 描边风格 + 选中时 trim 描绘动画由 [_CrayonIconPainter] / [_CrayonTabIcon] 负责。
-enum _CrayonGlyph { discover, tvbox, history, tune, profile }
+enum _CrayonGlyph { discover, tvbox, tune, profile }
 
 Path _crayonPath(_CrayonGlyph glyph, double s) {
   Path p = Path();
@@ -1056,12 +1052,6 @@ Path _crayonPath(_CrayonGlyph glyph, double s) {
         ),
       );
       seg([(0.44, 0.47), (0.62, 0.57), (0.44, 0.67)], true);
-      break;
-    case _CrayonGlyph.history:
-      // 蜡笔时钟：表盘 + 时针分针 + 回转小箭头。
-      p.addOval(Rect.fromLTWH(0.14 * s, 0.14 * s, 0.72 * s, 0.72 * s));
-      seg([(0.50, 0.30), (0.50, 0.52), (0.68, 0.62)]);
-      seg([(0.30, 0.30), (0.38, 0.22), (0.50, 0.30)]);
       break;
     case _CrayonGlyph.tune:
       // 滑块设置（对应小果 Icons.tune_rounded）：三条横线 + 滑珠。
@@ -1225,7 +1215,6 @@ class _CrayonTabIconState extends State<_CrayonTabIcon>
 _CrayonGlyph _glyphFor(AppTab tab) => switch (tab) {
       AppTab.explore => _CrayonGlyph.discover,
       AppTab.live => _CrayonGlyph.tvbox,
-      AppTab.history => _CrayonGlyph.history,
       AppTab.settings => _CrayonGlyph.tune,
     };
 
