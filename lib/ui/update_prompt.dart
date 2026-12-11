@@ -102,7 +102,7 @@ Future<_UpdateChoice?> _askUpdate(
     title: '发现新版本 ${update.version}',
     message: manual
         ? '当前版本 $current。'
-        : '当前版本 $current。选「不再提醒」后可在设置 › 关于中重新打开检查更新。',
+        : '当前版本 $current。选「不再提醒」后将不再提示此版本。',
     actions: [
       for (final (choice, label) in [
         if (!manual) (_UpdateChoice.mute, '不再提醒'),
