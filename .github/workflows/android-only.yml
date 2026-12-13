@@ -1,0 +1,76 @@
+name: Build Android APK (小果影视)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GOPROXY: https://proxy.golang.org,direct
+  GOSUMDB: sum.golang.org
+  PYTHONUTF8: '1'
+  PACKAGE_NAME: com.xg.liutv
+  BUNDLED_MODULES: modules
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: native/go.mod
+          cache-dependency-path: native/go.sum
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+
+      - name: Check toolchains
+        run: |
+          flutter --version
+          go version
+          java -version
+
+      - name: Install dependencies and analyze
+        run: |
+          set -euo pipefail
+          flutter pub get --enforce-lockfile
+          set +e
+          OUTPUT="$(dart analyze lib 2>&1)"
+          echo "$OUTPUT"
+          if printf '%s\n' "$OUTPUT" | grep -qE ' error '; then
+            exit 1
+          fi
+
+      - name: Build Android APK
+        run: python3 scripts/build_android.py
+
+      - name: List outputs
+        run: ls -lh dist/android/
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: dist/android/*
+          if-no-files-found: error
+          retention-days: 14
