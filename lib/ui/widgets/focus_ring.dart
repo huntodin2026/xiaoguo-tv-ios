@@ -47,6 +47,7 @@ typedef _Outline = ({
   LayerLink link,
   double radius,
   double spread,
+  double stroke,
   Color color,
 });
 
@@ -168,14 +169,23 @@ class _OutlinePainter extends CustomPainter {
     final leader = outline.link.leaderSize;
     if (leader == null || _outlineMoving.value) return;
     final inset = outline.spread - 1.5;
+    final rect = RRect.fromRectAndRadius(
+      (Offset.zero & leader).inflate(inset),
+      Radius.circular(outline.radius + inset),
+    );
+    // 深色衬边：亮色海报上白色焦点框容易糊掉，先垫一圈暗边再画亮框。
     canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        (Offset.zero & leader).inflate(inset),
-        Radius.circular(outline.radius + inset),
-      ),
+      rect,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
+        ..strokeWidth = outline.stroke + 5
+        ..color = Colors.black.withValues(alpha: 0.55),
+    );
+    canvas.drawRRect(
+      rect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = outline.stroke
         ..color = outline.color,
     );
   }
@@ -305,11 +315,22 @@ class _MotionPainter extends CustomPainter {
     if (!motion._motion.isAnimating) return;
     final ring = motion._current();
     if (ring == null) return;
+    final rect = RRect.fromRectAndRadius(
+      ring.rect,
+      Radius.circular(ring.radius),
+    );
     canvas
       ..save()
       ..clipRect(ring.clip)
       ..drawRRect(
-        RRect.fromRectAndRadius(ring.rect, Radius.circular(ring.radius)),
+        rect,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = ring.stroke + 5
+          ..color = Colors.black.withValues(alpha: 0.55),
+      )
+      ..drawRRect(
+        rect,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = ring.stroke
@@ -363,6 +384,7 @@ class _FocusOutlineState extends State<FocusOutline> {
   BuildContext? _area;
   ModalRoute<Object?>? _route;
   Color _color = Colors.transparent;
+  bool _television = false;
   bool _active = true;
 
   @override
@@ -426,7 +448,7 @@ class _FocusOutlineState extends State<FocusOutline> {
     return (
       rect: rect,
       radius: math.min((widget.radius + inset) * scale, rect.shortestSide / 2),
-      stroke: 3 * scale,
+      stroke: (_television ? 6 : 3) * scale,
       clip: MatrixUtils.transformRect(
         area.getTransformTo(root),
         Offset.zero & area.size,
@@ -438,14 +460,14 @@ class _FocusOutlineState extends State<FocusOutline> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    _color = AppScope.of(context).television
-        ? colors.onSurface
-        : colors.primary;
+    _television = AppScope.of(context).television;
+    _color = _television ? colors.onSurface : colors.primary;
     final _Outline? outline = widget.visible
         ? (
             link: _link,
             radius: widget.radius,
             spread: widget.offset + 3,
+            stroke: _television ? 6 : 3,
             color: _color,
           )
         : null;
@@ -469,7 +491,7 @@ class FocusRing extends StatefulWidget {
     required this.radius,
     required this.child,
     this.offset = 3,
-    this.scale = 1.06,
+    this.scale = 1.08,
   });
   final double radius;
   final Widget child;
@@ -529,7 +551,7 @@ class FocusPill extends StatelessWidget {
             television && selected && focusVisible(focusNode.hasPrimaryFocus);
         final style = DefaultTextStyle.of(context).style.merge(textStyle);
         return AnimatedScale(
-          scale: focused ? 1.06 : 1,
+          scale: focused ? 1.08 : 1,
           duration: duration,
           child: AnimatedContainer(
             duration: duration,
@@ -599,7 +621,7 @@ class _TileFocusState extends State<TileFocus> {
       child: FocusOutline(
         visible: focusVisible(_focusNode.hasPrimaryFocus),
         radius: 20,
-        offset: -3,
+        offset: -1,
         child: tile,
       ),
     );
