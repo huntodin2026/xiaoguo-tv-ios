@@ -229,8 +229,10 @@ class _DuanjuAppState extends State<DuanjuApp> with WidgetsBindingObserver {
     _resetRoutes(store);
     // 同步全局震动开关到静态门闩，所有 Haptics 调用点统一受控。
     Haptics.enabled = store?.hapticsEnabled ?? true;
-    // 按用户要求固定手机布局：不再跟随界面模式/设备形态切换。
-    const formFactor = FormFactor.phone;
+    // 电视盒子走电视布局（顶部标签 + 遥控焦点框），其余设备保持手机布局。
+    final formFactor = widget.television
+        ? FormFactor.television
+        : FormFactor.phone;
     final television = formFactor == FormFactor.television;
     if (television != _television) {
       unawaited(AppDevice.setTelevisionMode(television));
