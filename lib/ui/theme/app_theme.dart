@@ -309,14 +309,14 @@ abstract final class AppTheme {
     final button = ButtonStyle(
       overlayColor: WidgetStateProperty.resolveWith<Color?>(
         (states) => states.contains(WidgetState.focused)
-            ? colors.onSurface.withValues(alpha: 0.12)
+            ? colors.onSurface.withValues(alpha: 0.2)
             : null,
       ),
       minimumSize: const WidgetStatePropertyAll(Size(52, 48)),
     );
     return theme.copyWith(
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      focusColor: colors.primary.withValues(alpha: 0.16),
+      focusColor: colors.primary.withValues(alpha: 0.26),
       iconButtonTheme: IconButtonThemeData(style: button),
       filledButtonTheme: FilledButtonThemeData(style: button),
       outlinedButtonTheme: OutlinedButtonThemeData(style: button),
